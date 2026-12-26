@@ -14,12 +14,14 @@ jobs:
         shell: bash
         run: g++ -O2 -o prova prove/prova_cavo.cpp && ./prova
       - uses: microsoft/setup-msbuild@v2
+        with:
+          msbuild-architecture: x64
       - name: Strumenti di Microsoft per i driver
         shell: pwsh
         run: |
           nuget restore packages.config -PackagesDirectory packages
           if ($LASTEXITCODE) { exit 1 }
-          Get-ChildItem packages -Recurse -Include stampinf.exe, inf2cat.exe, infverif.exe, signtool.exe | ForEach-Object FullName
+          Get-ChildItem packages -Recurse -Include stampinf.exe, inf2cat.exe, infverif.*, signtool.exe | ForEach-Object FullName
           $s = Get-ChildItem packages -Recurse -Filter stampinf.exe | Sort-Object { $_.FullName -notlike '*\x64\*' } | Select-Object -First 1
           $s.DirectoryName >> $env:GITHUB_PATH
       - name: Compila

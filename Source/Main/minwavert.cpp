@@ -211,6 +211,7 @@ Arguments:
 --*/
 {
     UNREFERENCED_PARAMETER(PinId);
+    UNREFERENCED_PARAMETER(MyDataRange);
 
     ULONG                   requiredSize;
 
