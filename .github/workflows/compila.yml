@@ -8,6 +8,7 @@ permissions:
 jobs:
   driver:
     runs-on: windows-2025
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Prova del cavo
@@ -75,14 +76,28 @@ jobs:
           function Ok($c, $t) { if ($c) { Write-Host "OK     $t" } else { Write-Host "ERRORE $t"; $script:male = $true } }
           $male = $false
           Ok ((Conta) -eq '0 0 0 0') 'si parte puliti'
-          $e = '' | powershell.exe -NoProfile -ExecutionPolicy Bypass -File $g installa | Out-Host; $e = $LASTEXITCODE
-          Ok ($e -eq 3 -and (Conta) -eq '0 0 0 0') "senza modalita' test si ferma e non cambia niente (uscita $e, $(Conta))"
+          "Modalita' test di questa macchina: $((Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control).SystemStartOptions)"
+          '' | powershell.exe -NoProfile -ExecutionPolicy Bypass -File $g installa | Out-Host; $e = $LASTEXITCODE
+          Ok ($e -in 0, 3 -and (Conta) -eq '0 0 0 0') "senza conferma non cambia niente (uscita $e, $(Conta))"
+          Rename-Item 'prova con spazi\driver\AudioLoopBack.cat' via.cat
+          "SI`nSI`n" | powershell.exe -NoProfile -ExecutionPolicy Bypass -File $g installa | Out-Host; $e = $LASTEXITCODE
+          Ok ($e -eq 3 -and (Conta) -eq '0 0 0 0') "controllo fallito: si ferma e non cambia niente (uscita $e, $(Conta))"
+          Rename-Item 'prova con spazi\driver\via.cat' AudioLoopBack.cat
           $e = Avvia @('installa', '-Prova'); $n = Conta
           Ok ($e -eq 0 -and $n -like '1 1 2 *') "installa: dispositivo, driver, certificati (uscita $e, $n)"
           Get-PnpDevice -Class MEDIA | Where-Object { $_.HardwareID -contains 'ROOT\AudioLoopBack' } | Format-List FriendlyName, Status, Problem
           $e = Avvia @('installa', '-Prova'); $n = Conta
           Ok ($e -eq 0 -and $n -like '1 1 2 *') "installa sopra: non raddoppia (uscita $e, $n)"
-          $e = Avvia @('togli', '-Prova'); $n = Conta
+          # Driver Verifier senza riavvio: controlla memoria e livelli di interruzione.
+          verifier /volatile /flags 0xB /adddriver AudioLoopBack.sys | Out-Host
+          Set-Service Audiosrv -StartupType Automatic; Start-Service AudioEndpointBuilder, Audiosrv; Start-Sleep 5
+          $e = Avvia @('installa', '-Prova'); Start-Sleep 5
+          g++ -O2 -static -o prova_windows.exe prove/prova_windows.cpp -lole32 -luuid; if ($LASTEXITCODE) { exit 1 }
+          .\prova_windows.exe 60 | Out-Host; Ok ($LASTEXITCODE -eq 0) 'prova dei cavi su Windows'
+          verifier /query | Select-Object -First 40 | Out-Host
+          # Togliere mentre un programma sta usando i cavi
+          $pw = Start-Process .\prova_windows.exe 60 -PassThru -WindowStyle Hidden; Start-Sleep 6
+          $e = Avvia @('togli', '-Prova'); $n = Conta; Stop-Process $pw -Force -ErrorAction SilentlyContinue
           Ok ($e -eq 0 -and $n -eq '0 0 0 0') "togli: non resta niente (uscita $e, $n)"
           $e = Avvia @('togli', '-Prova'); Ok ($e -eq 0) 'togli due volte: nessun errore'
           Add-Content 'prova con spazi\driver\AudioLoopBack.sys' 'x'
