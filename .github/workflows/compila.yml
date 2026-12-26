@@ -14,6 +14,9 @@ jobs:
         shell: bash
         run: g++ -O2 -o prova prove/prova_cavo.cpp && ./prova
       - uses: microsoft/setup-msbuild@v2
+      - name: Strumenti di Microsoft per i driver
+        shell: pwsh
+        run: nuget restore packages.config -PackagesDirectory packages
       - name: Compila
         shell: pwsh
         run: |
@@ -23,16 +26,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $kit = 'C:\Program Files (x86)\Windows Kits\10'
           $ver = Get-Content VERSIONE
-          function Trova($nome, $arch) { (Get-ChildItem "$kit\bin" -Recurse -Filter $nome | Where-Object FullName -like "*\$arch\*" | Sort-Object FullName | Select-Object -Last 1).FullName }
+          function Trova($nome, $arch) { (Get-ChildItem packages -Recurse -Filter $nome | Where-Object FullName -like "*\$arch\*" | Sort-Object FullName | Select-Object -Last 1).FullName }
           $p = New-Item -ItemType Directory pacchetto
           $sys = Get-ChildItem Source -Recurse -Filter AudioLoopBack.sys | Select-Object -First 1
           $inf = Get-ChildItem Source -Recurse -Filter AudioLoopBack.inf | Select-Object -First 1
           Copy-Item $sys.FullName, $inf.FullName $p
           Select-String -Path "$p\AudioLoopBack.inf" -Pattern 'DriverVer|19041|KmdfLibraryVersion'
-          $iv = (Get-ChildItem $kit -Recurse -Filter infverif.exe | Where-Object FullName -like '*\x64\*' | Select-Object -Last 1).FullName
-          & $iv /v "$p\AudioLoopBack.inf"; if ($LASTEXITCODE) { throw 'infverif' }
+          & (Trova infverif.exe x64) /v "$p\AudioLoopBack.inf"; if ($LASTEXITCODE) { throw 'infverif' }
           $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=AudioLoopBack prova' -CertStoreLocation Cert:\CurrentUser\My -HashAlgorithm sha256 -KeyLength 3072 -NotAfter (Get-Date).AddYears(10)
           Export-Certificate -Cert $c -FilePath "$p\AudioLoopBack.cer" | Out-Null
           Import-Certificate "$p\AudioLoopBack.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
