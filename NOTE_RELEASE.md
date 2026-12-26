@@ -1,4 +1,8 @@
-Prima compilazione: due cavi stereo a 48 kHz, 32 bit («Cavo 1» e «Cavo 2»).
+Due cavi stereo a 48 kHz, 32 bit («Cavo 1» e «Cavo 2»).
 
-**Non ancora provato su un PC.** Ha una firma di prova: serve Windows in modalità test.
-Il file per installarlo e toglierlo arriva con la prossima versione.
+Novità della 0.1.1:
+- **Installa.cmd**: controlla Secure Boot, modalità test e file; se manca qualcosa si ferma senza cambiare niente. Crea un punto di ripristino e, se il driver non parte, rimette tutto come prima.
+- **Togli.cmd**: toglie cavi, driver e certificato.
+- **LEGGIMI.txt**: istruzioni passo passo, compreso cosa fare se Windows non riparte.
+
+**Il driver non è ancora stato provato su un PC vero.** Ha una firma di prova: serve Windows in modalità test. Provalo su un PC non importante.

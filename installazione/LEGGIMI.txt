@@ -1,0 +1,76 @@
+﻿AUDIOLOOPBACK - CAVI AUDIO VIRTUALI 0.1.1
+
+Due cavi stereo a 48 kHz: quello che un programma suona in "Cavo 1" esce
+dall'ingresso "Cavo 1". Lo stesso per "Cavo 2".
+
+ATTENZIONE
+Questo driver non è ancora stato provato su un PC vero. Può dare schermata
+blu. Provalo sul PC con Windows 10, non su quello delle serate, e prima
+salva i file importanti su un altro disco.
+
+
+PRIMA DI INSTALLARE
+
+1. Estrai tutto lo zip in una cartella, per esempio Documenti\Cavi.
+
+2. Controlla BitLocker: Start, scrivi "BitLocker" o "Crittografia
+   dispositivo". Se è attivo, salva la chiave di ripristino PRIMA di
+   andare avanti: dopo il cambio nel BIOS Windows può chiederla.
+
+3. Spegni Secure Boot:
+   - Impostazioni, Aggiornamento e sicurezza, Ripristino, Riavvia ora
+     (Windows 11: Sistema, Ripristino)
+   - Risoluzione dei problemi, Opzioni avanzate, Impostazioni firmware UEFI
+   - nel BIOS cerca "Secure Boot", di solito in Boot o Security, e
+     mettilo su Disabled. Salva ed esci.
+
+4. Attiva la modalità test:
+   - Start, scrivi "cmd", tasto destro, Esegui come amministratore
+   - scrivi:   bcdedit /set testsigning on
+   - riavvia. In basso a destra compare "Modalità test".
+
+
+INSTALLARE
+
+Doppio clic su Installa.cmd. Prima controlla tutto: se manca qualcosa si
+ferma e non cambia niente. Crea un punto di ripristino, poi installa.
+Se il driver non parte, rimette tutto come prima.
+
+Alla fine guarda in Impostazioni, Sistema, Audio: se Windows ha scelto un
+cavo come uscita predefinita, rimetti le tue casse o le cuffie.
+
+
+PROVARE
+
+1. Fai suonare un video e, nelle impostazioni audio, scegli come uscita
+   "Cavo 1 (AudioLoopBack)". Non devi sentire niente.
+2. In AudioLoopBack aggiungi la sorgente "Cavo 1 (AudioLoopBack)" e come
+   uscita le tue casse. Il video si deve sentire pulito.
+
+
+TOGLIERE
+
+Doppio clic su Togli.cmd: toglie cavi, driver e certificato.
+
+
+TORNARE COME PRIMA
+
+1. Togli.cmd
+2. cmd come amministratore:   bcdedit /set testsigning off
+3. Riavvia, entra nel BIOS e riaccendi Secure Boot.
+
+
+SE WINDOWS NON RIPARTE
+
+1. Accendi e, appena compare il logo, tieni premuto il tasto di
+   accensione finché si spegne. Fallo 3 volte: alla successiva Windows
+   apre il ripristino.
+2. Risoluzione dei problemi, Opzioni avanzate, Impostazioni di avvio,
+   Riavvia, poi tasto 4 (modalità provvisoria). Lì i driver audio non
+   partono: apri Togli.cmd e riavvia.
+3. Se non basta: Opzioni avanzate, Ripristino configurazione di sistema,
+   e scegli "Prima di AudioLoopBack".
+
+
+Ogni operazione resta scritta in registro.txt, in questa cartella.
+Licenza: LICENZA.txt (codice di Microsoft, MS-PL).

@@ -53,9 +53,42 @@ jobs:
           Remove-Item "Cert:\CurrentUser\My\$($c.Thumbprint)" -DeleteKey
           $db = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio' -Recurse -Filter dumpbin.exe | Where-Object FullName -like '*Hostx64\x64*' | Select-Object -First 1
           & $db.FullName /imports /headers "$p\AudioLoopBack.sys" | Select-String -Pattern '^\s+[0-9A-F]+\s+[A-Z]\w+$|\.(sys|exe|dll)$|subsystem|operating system'
-          Copy-Item LICENZA.txt $p
-          Get-ChildItem $p | Format-Table Name, Length
-          Compress-Archive "$p\*" "AudioLoopBack-Driver-$ver.zip"
+          # Il certificato serviva qui solo per la verifica: l'installazione deve partire da zero.
+          Remove-Item "Cert:\LocalMachine\Root\$($c.Thumbprint)"
+          $z = New-Item -ItemType Directory zip
+          Copy-Item installazione\* $z -Recurse
+          Copy-Item LICENZA.txt $z
+          Copy-Item $p "$z\driver" -Recurse
+          Get-ChildItem $z -Recurse -File | Format-Table FullName, Length
+          Compress-Archive "$z\*" "AudioLoopBack-Driver-$ver.zip"
+      - name: Prova di Installa e Togli
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive (Get-Item AudioLoopBack-Driver-*.zip) 'prova con spazi'
+          $g = Resolve-Path 'prova con spazi\strumenti\gestione.ps1'
+          function Conta { $d = @(Get-PnpDevice -Class MEDIA -ErrorAction SilentlyContinue | Where-Object { $_.HardwareID -contains 'ROOT\AudioLoopBack' }).Count
+            $i = @(Get-ChildItem C:\Windows\INF\oem*.inf | Where-Object { [IO.File]::ReadAllText($_.FullName) -match 'ROOT\\AudioLoopBack' }).Count
+            $c = @(Get-ChildItem Cert:\LocalMachine\Root, Cert:\LocalMachine\TrustedPublisher | Where-Object Subject -eq 'CN=AudioLoopBack prova').Count
+            $s = @(Get-Service AudioLoopBack -ErrorAction SilentlyContinue).Count; "$d $i $c $s" }
+          function Avvia($a) { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $g @a | Out-Host; $LASTEXITCODE }
+          function Ok($c, $t) { if ($c) { Write-Host "OK     $t" } else { Write-Host "ERRORE $t"; $script:male = $true } }
+          $male = $false
+          Ok ((Conta) -eq '0 0 0 0') 'si parte puliti'
+          $e = '' | powershell.exe -NoProfile -ExecutionPolicy Bypass -File $g installa | Out-Host; $e = $LASTEXITCODE
+          Ok ($e -eq 3 -and (Conta) -eq '0 0 0 0') "senza modalita' test si ferma e non cambia niente (uscita $e, $(Conta))"
+          $e = Avvia @('installa', '-Prova'); $n = Conta
+          Ok ($e -eq 0 -and $n -like '1 1 2 *') "installa: dispositivo, driver, certificati (uscita $e, $n)"
+          Get-PnpDevice -Class MEDIA | Where-Object { $_.HardwareID -contains 'ROOT\AudioLoopBack' } | Format-List FriendlyName, Status, Problem
+          $e = Avvia @('installa', '-Prova'); $n = Conta
+          Ok ($e -eq 0 -and $n -like '1 1 2 *') "installa sopra: non raddoppia (uscita $e, $n)"
+          $e = Avvia @('togli', '-Prova'); $n = Conta
+          Ok ($e -eq 0 -and $n -eq '0 0 0 0') "togli: non resta niente (uscita $e, $n)"
+          $e = Avvia @('togli', '-Prova'); Ok ($e -eq 0) 'togli due volte: nessun errore'
+          Add-Content 'prova con spazi\driver\AudioLoopBack.sys' 'x'
+          $e = Avvia @('installa', '-Prova'); $n = Conta
+          Ok ($e -ne 0 -and $n -eq '0 0 0 0') "file rovinato: rifiutato (uscita $e, $n)"
+          if ($male) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: driver

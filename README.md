@@ -8,6 +8,10 @@ Uso personale. Il driver ha una firma di prova: Windows lo carica solo in modali
 
 Funziona da Windows 10 versione 2004 (build 19041) in poi, solo x64.
 
+## Installare e togliere
+
+Nello zip della release: `Installa.cmd`, `Togli.cmd` e `LEGGIMI.txt` con i passi.
+
 ## Com'è fatto
 
 Parte da [simpleaudiosample](https://github.com/microsoft/Windows-driver-samples/tree/main/audio/simpleaudiosample)
