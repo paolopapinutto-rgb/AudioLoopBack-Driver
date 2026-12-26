@@ -77,7 +77,7 @@ PCPIN_DESCRIPTOR SpeakerTopoMiniportPins[] =
       SpeakerTopoPinDataRangePointersBridge,            // DataRanges
       KSPIN_DATAFLOW_OUT,                               // DataFlow
       KSPIN_COMMUNICATION_NONE,                         // Communication
-      &KSNODETYPE_SPEAKER,                              // Category
+      &KSNODETYPE_LINE_CONNECTOR,                       // Category
       &CAVO1_NOME,                                             // Name
       0                                                 // Reserved
     }
@@ -123,7 +123,7 @@ PCPIN_DESCRIPTOR SpeakerTopo2MiniportPins[] =
       SpeakerTopoPinDataRangePointersBridge,            // DataRanges
       KSPIN_DATAFLOW_OUT,                               // DataFlow
       KSPIN_COMMUNICATION_NONE,                         // Communication
-      &KSNODETYPE_SPEAKER,                              // Category
+      &KSNODETYPE_LINE_CONNECTOR,                       // Category
       &CAVO2_NOME,                                             // Name
       0                                                 // Reserved
     }
