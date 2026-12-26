@@ -1,0 +1,3 @@
+*.inx binary
+*.ico binary
+* -text

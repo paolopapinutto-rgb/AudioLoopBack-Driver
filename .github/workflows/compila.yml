@@ -1,0 +1,63 @@
+name: Compila
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  driver:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prova del cavo
+        shell: bash
+        run: g++ -O2 -o prova prove/prova_cavo.cpp && ./prova
+      - uses: microsoft/setup-msbuild@v2
+      - name: Compila
+        shell: pwsh
+        run: |
+          msbuild AudioLoopBack.sln /m /p:Configuration=Release /p:Platform=x64 /p:SignMode=Off /p:EnableInf2cat=false /v:minimal
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Pacchetto e firma di prova
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $kit = 'C:\Program Files (x86)\Windows Kits\10'
+          $ver = Get-Content VERSIONE
+          function Trova($nome, $arch) { (Get-ChildItem "$kit\bin" -Recurse -Filter $nome | Where-Object FullName -like "*\$arch\*" | Sort-Object FullName | Select-Object -Last 1).FullName }
+          $p = New-Item -ItemType Directory pacchetto
+          $sys = Get-ChildItem Source -Recurse -Filter AudioLoopBack.sys | Select-Object -First 1
+          $inf = Get-ChildItem Source -Recurse -Filter AudioLoopBack.inf | Select-Object -First 1
+          Copy-Item $sys.FullName, $inf.FullName $p
+          Select-String -Path "$p\AudioLoopBack.inf" -Pattern 'DriverVer|19041|KmdfLibraryVersion'
+          $iv = (Get-ChildItem $kit -Recurse -Filter infverif.exe | Where-Object FullName -like '*\x64\*' | Select-Object -Last 1).FullName
+          & $iv /v "$p\AudioLoopBack.inf"; if ($LASTEXITCODE) { throw 'infverif' }
+          $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=AudioLoopBack prova' -CertStoreLocation Cert:\CurrentUser\My -HashAlgorithm sha256 -KeyLength 3072 -NotAfter (Get-Date).AddYears(10)
+          Export-Certificate -Cert $c -FilePath "$p\AudioLoopBack.cer" | Out-Null
+          Import-Certificate "$p\AudioLoopBack.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $st = Trova signtool.exe x64
+          function Firma($f) { & $st sign /fd sha256 /sha1 $c.Thumbprint /tr http://timestamp.digicert.com /td sha256 $f; if ($LASTEXITCODE) { throw "firma $f" } }
+          Firma "$p\AudioLoopBack.sys"
+          & (Trova inf2cat.exe x86) /driver:$p /os:10_VB_X64,10_NI_X64 /uselocaltime; if ($LASTEXITCODE) { throw 'inf2cat' }
+          Firma "$p\AudioLoopBack.cat"
+          & $st verify /pa /c "$p\AudioLoopBack.cat" "$p\AudioLoopBack.sys"; if ($LASTEXITCODE) { throw 'verifica' }
+          Remove-Item "Cert:\CurrentUser\My\$($c.Thumbprint)" -DeleteKey
+          $db = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio' -Recurse -Filter dumpbin.exe | Where-Object FullName -like '*Hostx64\x64*' | Select-Object -First 1
+          & $db.FullName /imports /headers "$p\AudioLoopBack.sys" | Select-String -Pattern '^\s+[0-9A-F]+\s+[A-Z]\w+$|\.(sys|exe|dll)$|subsystem|operating system'
+          Copy-Item LICENZA.txt $p
+          Get-ChildItem $p | Format-Table Name, Length
+          Compress-Archive "$p\*" "AudioLoopBack-Driver-$ver.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: driver
+          path: AudioLoopBack-Driver-*.zip
+      - name: Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ver = Get-Content VERSIONE
+          gh release view "v$ver" *> $null
+          if ($LASTEXITCODE) { gh release create "v$ver" "AudioLoopBack-Driver-$ver.zip" --title "AudioLoopBack - driver $ver" --notes-file NOTE_RELEASE.md --latest --target $env:GITHUB_SHA; exit $LASTEXITCODE }
+          exit 0
