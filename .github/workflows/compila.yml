@@ -90,6 +90,9 @@ jobs:
           Ok ($e -eq 0 -and $n -like '1 1 2 *') "installa sopra: non raddoppia (uscita $e, $n)"
           # Driver Verifier senza riavvio: controlla memoria e livelli di interruzione.
           verifier /dif 1 2 4 6 /now /driver AudioLoopBack.sys | Out-Host
+          # Permesso del microfono, che su questa macchina puo' essere spento
+          foreach ($k in 'HKLM:', 'HKCU:') { foreach ($q in '', '\NonPackaged') { $c = "$k\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$q"
+            "$c = $((Get-ItemProperty $c -ErrorAction SilentlyContinue).Value)"; New-Item $c -Force | Out-Null; Set-ItemProperty $c Value Allow } }
           Set-Service Audiosrv -StartupType Automatic; Start-Service AudioEndpointBuilder, Audiosrv; Start-Sleep 5
           $e = Avvia @('installa', '-Prova'); Start-Sleep 5
           g++ -O2 -static -o prova_windows.exe prove/prova_windows.cpp -lole32 -luuid; if ($LASTEXITCODE) { exit 1 }

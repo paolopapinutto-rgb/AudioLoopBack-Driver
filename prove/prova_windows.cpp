@@ -42,7 +42,7 @@ static float picco(const std::vector<float>& y, int l, size_t da) { float p = 0;
 int main(int argc, char** argv) {
     double sec = argc > 1 ? atof(argv[1]) : 30; CoInitializeEx(nullptr, COINIT_MULTITHREADED); printf("Dispositivi visti da Windows:\n"); trova(eRender, nullptr, true); trova(eCapture, nullptr, true);
     const wchar_t* cavi[] = {L"Cavo 1", L"Cavo 2"};
-    for (auto c : cavi) { IMMDevice *a = trova(eRender, c), *b = trova(eCapture, c); char t[80]; snprintf(t, sizeof t, "%ls: uscita e ingresso presenti", c); ok(a && b, t); if (a) { Flusso f(a, true); ok(SUCCEEDED(f.hr) && f.rate == 48000 && f.ch == 2, "  48 kHz stereo (" + n(f.rate) + ", " + n(f.ch) + " canali)"); } }
+    for (auto c : cavi) { IMMDevice *a = trova(eRender, c), *b = trova(eCapture, c); char t[80]; snprintf(t, sizeof t, "%ls: uscita e ingresso presenti", c); ok(a && b, t); if (b) { Flusso g(b, false); char h[60]; snprintf(h, sizeof h, "  ingresso apribile (0x%08lX)", (unsigned long)g.hr); ok(SUCCEEDED(g.hr), h); } if (a) { Flusso f(a, true); ok(SUCCEEDED(f.hr) && f.rate == 48000 && f.ch == 2, "  48 kHz stereo (" + n(f.rate) + ", " + n(f.ch) + " canali)"); } }
     if (errori) return 1;
     for (int i = 0; i < 2; i++) { std::atomic<bool> stop{false}; std::atomic<HRESULT> e{S_OK}; double hz = i ? 440 : 1000; std::thread t(suona, cavi[i], hz, 0.5f, std::ref(stop), std::ref(e)); Sleep(500);
         std::vector<float> y, z; std::thread t2([&] { CoInitializeEx(nullptr, COINIT_MULTITHREADED); registra(cavi[1 - i], 5, z); CoUninitialize(); }); HRESULT hr = registra(cavi[i], sec, y); t2.join(); stop = true; t.join();
