@@ -99,7 +99,7 @@ jobs:
           $e = Avvia @('installa', '-Prova'); Start-Sleep 5
           g++ -O2 -static -o prova_windows.exe prove/prova_windows.cpp -lole32 -luuid; if ($LASTEXITCODE) { exit 1 }
           .\prova_windows.exe 60 | Out-Host; Ok ($LASTEXITCODE -eq 0) 'prova dei cavi su Windows'
-          verifier /query | Select-Object -First 40 | Out-Host
+          verifier /dif /query | Select-Object -First 40 | Out-Host
           # Togliere mentre un programma sta usando i cavi
           $pw = Start-Process .\prova_windows.exe 60 -PassThru -WindowStyle Hidden; Start-Sleep 6
           $e = Avvia @('togli', '-Prova'); $n = Conta; Stop-Process $pw -Force -ErrorAction SilentlyContinue
@@ -109,7 +109,7 @@ jobs:
           Add-Content 'prova con spazi\driver\AudioLoopBack.sys' 'x'
           $e = Avvia @('installa', '-Prova'); $n = Conta
           Ok ($e -eq 3 -and $n -like '0 0 0 *') "file rovinato: rifiutato (uscita $e, $n)"
-          if ($male) { exit 1 }
+          if ($male) { exit 1 } else { exit 0 }
       - uses: actions/upload-artifact@v4
         with:
           name: driver
