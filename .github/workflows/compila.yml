@@ -86,6 +86,8 @@ jobs:
           $e = Avvia @('installa', '-Prova'); $n = Conta
           Ok ($e -eq 0 -and $n -like '1 1 2 *') "installa: dispositivo, driver, certificati (uscita $e, $n)"
           Get-PnpDevice -Class MEDIA | Where-Object { $_.HardwareID -contains 'ROOT\AudioLoopBack' } | Format-List FriendlyName, Status, Problem
+          $e = Avvia @('togli', '-Prova'); $n = Conta; Ok ($e -eq 0 -and $n -eq '0 0 0 0') "togli a cavi fermi: non resta niente (uscita $e, $n)"
+          $e = Avvia @('installa', '-Prova')
           $e = Avvia @('installa', '-Prova'); $n = Conta
           Ok ($e -eq 0 -and $n -like '1 1 2 *') "installa sopra: non raddoppia (uscita $e, $n)"
           # Driver Verifier senza riavvio: controlla memoria e livelli di interruzione.
@@ -101,11 +103,12 @@ jobs:
           # Togliere mentre un programma sta usando i cavi
           $pw = Start-Process .\prova_windows.exe 60 -PassThru -WindowStyle Hidden; Start-Sleep 6
           $e = Avvia @('togli', '-Prova'); $n = Conta; Stop-Process $pw -Force -ErrorAction SilentlyContinue
-          Ok ($e -eq 0 -and $n -eq '0 0 0 0') "togli: non resta niente (uscita $e, $n)"
+          Ok ($e -eq 0 -and $n -like '0 0 0 *') "togli mentre i cavi sono in uso (uscita $e, $n)"
+          if ($n -like '* 1') { $e = Avvia @('installa', '-Prova'); Ok ($e -eq 6 -and (Conta) -eq '0 0 0 1') "prima del riavvio non reinstalla (uscita $e)" }
           $e = Avvia @('togli', '-Prova'); Ok ($e -eq 0) 'togli due volte: nessun errore'
           Add-Content 'prova con spazi\driver\AudioLoopBack.sys' 'x'
           $e = Avvia @('installa', '-Prova'); $n = Conta
-          Ok ($e -ne 0 -and $n -eq '0 0 0 0') "file rovinato: rifiutato (uscita $e, $n)"
+          Ok ($e -eq 3 -and $n -like '0 0 0 *') "file rovinato: rifiutato (uscita $e, $n)"
           if ($male) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:

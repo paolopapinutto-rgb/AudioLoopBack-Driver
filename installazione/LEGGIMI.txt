@@ -4,8 +4,9 @@ Due cavi stereo a 48 kHz: quello che un programma suona in "Cavo 1" esce
 dall'ingresso "Cavo 1". Lo stesso per "Cavo 2".
 
 ATTENZIONE
-Questo driver non è ancora stato provato su un PC vero. Può dare schermata
-blu. Provalo sul PC con Windows 10, non su quello delle serate, e prima
+Il driver ha superato le prove automatiche su un Windows Server 2025 di
+GitHub, ma non è ancora stato provato su un PC vero né su Windows 10. Può
+dare schermata blu. Provalo sul PC con Windows 10, non su quello delle serate, e prima
 salva i file importanti su un altro disco.
 
 
@@ -47,10 +48,14 @@ PROVARE
 2. In AudioLoopBack aggiungi la sorgente "Cavo 1 (AudioLoopBack)" e come
    uscita le tue casse. Il video si deve sentire pulito.
 
+Se l'ingresso non si apre: Impostazioni, Privacy, Microfono, e consenti
+l'accesso al microfono alle app desktop. Per Windows il cavo è un microfono.
+
 
 TOGLIERE
 
-Doppio clic su Togli.cmd: toglie cavi, driver e certificato.
+Chiudi i programmi che usano i cavi, poi doppio clic su Togli.cmd: toglie
+cavi, driver e certificato. Se chiede di riavviare, riavvia.
 
 
 TORNARE COME PRIMA

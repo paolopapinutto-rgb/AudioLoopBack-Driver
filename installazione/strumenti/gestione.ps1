@@ -33,16 +33,21 @@ function SecureBootAcceso {
 }
 
 # Toglie dispositivo, driver, servizio e certificati. Restituisce $true se non resta niente.
+# $Riavvio diventa vero se un programma stava usando i cavi: Windows finisce al riavvio.
+$Riavvio = $false
 function Pulisci {
     foreach ($d in Dispositivi) {
         Write-Host "Tolgo il dispositivo $($d.InstanceId)"
         pnputil /remove-device "$($d.InstanceId)" | Out-Host
+        if ($LASTEXITCODE -in 3010, 1641) { $script:Riavvio = $true }
     }
     foreach ($p in PacchettiInstallati) {
         Write-Host "Tolgo il driver $p"
         pnputil /delete-driver $p /uninstall /force | Out-Host
+        if ($LASTEXITCODE -in 3010, 1641) { $script:Riavvio = $true }
     }
     if (Get-Service AudioLoopBack -ErrorAction SilentlyContinue) { sc.exe delete AudioLoopBack | Out-Host }
+    if (Get-Service AudioLoopBack -ErrorAction SilentlyContinue) { $script:Riavvio = $true }
     foreach ($c in Certificati) { Remove-Item $c.PSPath }
     (Dispositivi).Count + (PacchettiInstallati).Count + (Certificati).Count -eq 0
 }
@@ -93,8 +98,10 @@ try {
     if ($Azione -eq 'togli') {
         Write-Host 'AudioLoopBack: tolgo i cavi audio'
         Write-Host
+        if (-not $Prova) { Read-Host 'Chiudi i programmi che usano i cavi, poi premi Invio' | Out-Null }
         if (Pulisci) {
             Write-Host; Write-Host 'Fatto: cavi, driver e certificato tolti.' -ForegroundColor Green
+            if ($Riavvio) { Write-Host 'Un programma stava usando i cavi: riavvia il PC per finire.' -ForegroundColor Yellow }
             Write-Host 'Se non ti serve ad altro, spegni la modalità test: vedi LEGGIMI.txt, "Tornare come prima".'
             Fine 0
         }
@@ -139,16 +146,18 @@ try {
     if ((Dispositivi).Count + (PacchettiInstallati).Count + (Certificati).Count) {
         Write-Host 'Tolgo prima la versione già installata.'
         if (-not (Pulisci)) { Errore 'Non riesco a togliere la versione di prima. Riavvia il PC e riprova.'; Fine 2 }
+        if ($Riavvio) { Errore 'Un programma stava usando i cavi. Riavvia il PC, poi apri di nuovo Installa.cmd.'; Fine 6 }
     }
+    if (Get-Service AudioLoopBack -ErrorAction SilentlyContinue) { Errore 'La versione di prima finisce di togliersi al riavvio. Riavvia il PC, poi apri di nuovo Installa.cmd.'; Fine 6 }
     foreach ($a in $ARCHIVI) { Import-Certificate (Join-Path $Driver 'AudioLoopBack.cer') -CertStoreLocation $a | Out-Null }
     Add-Type -TypeDefinition $codiceCS
-    $riavvio = [CavoSetup]::Installa($HWID, (Join-Path $Driver 'AudioLoopBack.inf'))
+    $serveRiavvio = [CavoSetup]::Installa($HWID, (Join-Path $Driver 'AudioLoopBack.inf'))
     Start-Sleep 3
     $d = Dispositivi | Select-Object -First 1
     $problema = if ($d) { [int]$d.Problem } else { -1 }
     Write-Host "Dispositivo: $($d.InstanceId), stato $($d.Status), codice $problema"
     if ($Prova) { Fine 0 }
-    if ($riavvio -or $problema -eq 14) {
+    if ($serveRiavvio -or $problema -eq 14) {
         Write-Host; Write-Host 'Installato: riavvia il PC per finire.' -ForegroundColor Green
         Fine 0
     }
